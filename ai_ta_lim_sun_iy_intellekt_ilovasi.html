@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Ta'lim — Sun'iy Intellekt Ilovasi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+      min-height: 100vh;
+    }
+    .app-shell {
+      max-width: 460px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+    @media (min-width: 500px) {
+      body { padding: 20px 0; }
+      .app-shell {
+        min-height: calc(100vh - 40px);
+        max-height: 880px;
+        border-radius: 32px;
+        overflow: hidden;
+        border: 6px solid #1e293b;
+      }
+    }
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .scroll-area::-webkit-scrollbar { display: none; }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .typing-dot {
+      width: 6px; height: 6px; border-radius: 9999px; background: #6366f1;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      width: calc(100% - 32px);
+      max-width: 400px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container flex flex-col gap-2"></div>
+
+  <div class="app-shell">
+    <!-- Status / Top Header -->
+    <header id="app-header" class="bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between shrink-0 z-20">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold text-slate-900 leading-tight">AI Ta'lim</h1>
+          <p id="header-subtitle" class="text-[11px] text-slate-500 font-medium">Sun'iy intellekt akademiyasi</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="header-admin-btn" type="button" title="Admin panel" class="p-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 transition-colors">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+        </button>
+        <button id="header-logout-btn" type="button" title="Chiqish" class="hidden p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="app-main" class="scroll-area bg-slate-50"></main>
+
+    <!-- Bottom Navigation (visible when logged in) -->
+    <nav id="bottom-nav" class="hidden bg-white border-t border-slate-200 px-2 py-2 shrink-0 z-20">
+      <div class="grid grid-cols-4 gap-1">
+        <button data-nav="home" type="button" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-indigo-600 transition-colors">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold mt-0.5">Bosh sahifa</span>
+        </button>
+        <button data-nav="lessons" type="button" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-indigo-600 transition-colors">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold mt-0.5">Darslar</span>
+        </button>
+        <button data-nav="ai" type="button" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-indigo-600 transition-colors">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold mt-0.5">AI Chat</span>
+        </button>
+        <button data-nav="profile" type="button" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-indigo-600 transition-colors">
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold mt-0.5">Profil</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Admin kirish</h2>
+            <p class="text-xs text-slate-500">Parolni kiriting (ko'rish/yashirish)</p>
+          </div>
+        </div>
+        <button id="close-admin-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="admin-login-form" class="space-y-4">
+        <div>
+          <label for="admin-pass-input" class="block text-xs font-semibold text-slate-700 mb-1.5">Admin paroli</label>
+          <div class="relative">
+            <input id="admin-pass-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••••" class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" required />
+            <button id="toggle-admin-pass-vis" type="button" aria-label="Parolni ko'rsatish" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/60 hover:text-indigo-600 transition">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="admin-login-error" class="hidden text-xs text-rose-600 font-medium mt-1.5">Noto'g'ri parol! Qaytadan urinib ko'ring.</p>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold text-sm shadow-lg shadow-indigo-200 transition active:scale-[0.98]">
+          Admin panelga kirish
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lesson Detail Modal -->
+  <div id="lesson-modal" class="hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="lesson-modal-card" class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col shadow-2xl fade-in overflow-hidden"></div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-5 shadow-2xl fade-in">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900 mb-1.5">Tasdiqlang</h3>
+      <p id="confirm-text" class="text-sm text-slate-600 mb-5"></p>
+      <div class="flex gap-2.5">
+        <button id="confirm-cancel-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Bekor qilish</button>
+        <button id="confirm-ok-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">O'chirish</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============== STORAGE & CONSTANTS ==============
+    const STORAGE_USERS = 'ai_talim_users_v1';
+    const STORAGE_SESSION = 'ai_talim_session_v1';
+    const ADMIN_PASSWORD = '12345678';
+
+    const DEFAULT_LESSONS = [
+      {
+        id: 'ai-basics',
+        title: "Sun'iy intellekt (SI) nima?",
+        level: "Boshlang'ich",
+        duration: "5 daqiqa",
+        icon: "brain-circuit",
+        color: "from-indigo-500 to-blue-600",
+        summary: "AI qanday ishlashi, oddiy dasturlardan farqi va hayotimizdagi misollar.",
+        sections: [
+          {
+            heading: "Oddiy ta'rif",
+            body: "Sun'iy intellekt (AI) — bu kompyuterlarning inson kabi o'ylash, o'rganish, tushunish va qaror qabul qilish qobiliyatidir. Oddiy dastur faqat oldindan yozilgan qat'iy qoidalarni bajarsa, AI katta ma'lumotlardan o'zi qonuniyat topib o'rganadi."
+          },
+          {
+            heading: "Kundalik misollar",
+            body: "Telefoningizdagi yuzni tanish (Face ID), YouTube va Instagram tavsiyalari, ovozli tarjimonlar, hamda Gemini yoki ChatGPT kabi suhbatdosh yordamchilar — bularning barchasi AI asosida ishlaydi."
+          },
+          {
+            heading: "AI turlari",
+            body: "Hozirgi barcha AI ilovalar 'Tor AI' (Narrow AI) bo'lib, aniq vazifalarni (matn yozish, rasm chizish, tarjima, kod yozish) insonnikidan tezroq bajaradi."
+          }
+        ],
+        quiz: {
+          question: "Oddiy dastur bilan AI o'rtasidagi asosiy farq nima?",
+          options: [
+            "AI ma'lumotlardan o'zi o'rgana oladi",
+            "AI faqat internetsiz ishlaydi",
+            "AI hech qachon xato qilmaydi"
+          ],
+          answer: 0
+        }
+      },
+      {
+        id: 'ml-intro',
+        title: "Mashinali o'qitish (Machine Learning)",
+        level: "Boshlang'ich",
+        duration: "6 daqiqa",
+        icon: "cpu",
+        color: "from-violet-500 to-purple-600",
+        summary: "Kompyuterga qoidalarni yozmasdan, misollar orqali o'rgatish usuli.",
+        sections: [
+          {
+            heading: "Qanday ishlaydi?",
+            body: "Tasavvur qiling, bolaga mushuk va itni ajratishni o'rgatmoqchisiz. Siz qoidalarni aytmaysiz, shunchaki minglab rasmlarni ko'rsatasiz. Mashinali o'qitish ham xuddi shunday: ko'p misollar orqali model o'zi farqni topadi."
+          },
+          {
+            heading: "3 ta asosiy turi",
+            body: "1) Nazorat ostida o'qitish (Supervised) — javobi bor misollar bilan o'rgatish.\n2) Nazoratsiz o'qitish (Unsupervised) — ma'lumotlarni guruhlarga ajratish.\n3) Mukofotlash orqali o'qitish (Reinforcement) — o'yin yoki robotni xato va yutuq orqali o'rgatish."
+          }
+        ],
+        quiz: {
+          question: "Javobi ma'lum bo'lgan misollar bilan AI o'qitish qaysi turga kiradi?",
+          options: [
+            "Nazoratsiz o'qitish",
+            "Nazorat ostida o'qitish (Supervised)",
+            "Tasodifiy o'qitish"
+          ],
+          answer: 1
+        }
+      },
+      {
+        id: 'neural-networks',
+        title: "Neyron tarmoqlar va Deep Learning",
+        level: "O'rta",
+        duration: "7 daqiqa",
+        icon: "network",
+        color: "from-cyan-500 to-teal-600",
+        summary: "Inson miyasidan ilhomlangan chuqur o'qitish tizimlari qanday tuzilgan?",
+        sections: [
+          {
+            heading: "Sun'iy neyron nima?",
+            body: "Inson miyasida milliardlab neyronlar bor. Sun'iy neyron tarmoq ham matematik qatlamlardan iborat: kirish qatlami (ma'lumot oladi), yashirin qatlamlar (tahlil qiladi) va chiqish qatlami (natija beradi)."
+          },
+          {
+            heading: "Deep Learning (Chuqur o'qitish)",
+            body: "Agar yashirin qatlamlar ko'p bo'lsa, bu 'Deep Learning' deb ataladi. Aynan shu texnologiya yordamida AI nutqni tushunadi, surat chizadi va video yaratadi."
+          }
+        ],
+        quiz: {
+          question: "Neyron tarmoqda ma'lumotni tahlil qiladigan qism nima deb ataladi?",
+          options: [
+            "Yashirin qatlamlar",
+            "Klaviatura qatlami",
+            "Fayl qatlami"
+          ],
+          answer: 0
+        }
+      },
+      {
+        id: 'prompt-engineering',
+        title: "Prompt Engineering (To'g'ri savol berish)",
+        level: "Amaliy",
+        duration: "6 daqiqa",
+        icon: "message-square-code",
+        color: "from-amber-500 to-orange-600",
+        summary: "AI dan 10 baravar sifatli javob olish formulasi va sirli usullar.",
+        sections: [
+          {
+            heading: "Oltin formula: Rol + Vazifa + Format",
+            body: "Yomon prompt: 'Biznes reja yoz'.\nYaxshi prompt: 'Sen tajribali biznes maslahatchisisan (Rol). Samarqandda kichik qahvaxona ochish uchun 5 qadamli reja tuzib ber (Vazifa). Javobni jadval ko'rinishida yoz (Format).'"
+          },
+          {
+            heading: "Foydali maslahatlar",
+            body: "Aniq cheklovlar qo'ying (masalan, '150 so'zdan oshmasin'), auditoriyani ayting ('12 yoshli bola tushunadigan tilda'), va kerak bo'lsa misol (Few-shot) qo'shing."
+          }
+        ],
+        quiz: {
+          question: "Sifatli prompt tarkibida nimalar bo'lishi kerak?",
+          options: [
+            "Faqat 1 ta so'z",
+            "Rol, aniq vazifa va kerakli format",
+            "Faqat katta harflar"
+          ],
+          answer: 1
+        }
+      },
+      {
+        id: 'ai-tools',
+        title: "Kundalik hayot va kasbda AI vositalari",
+        level: "Amaliy",
+        duration: "5 daqiqa",
+        icon: "rocket",
+        color: "from-emerald-500 to-green-600",
+        summary: "O'qish, dasturlash, dizayn va biznes uchun eng foydali AI imkoniyatlari.",
+        sections: [
+          {
+            heading: "Talabalar va o'qituvchilar uchun",
+            body: "Mavzularni sodda tushuntirish, konspekt tuzish, ingliz tilini mashq qilish, testlar generatsiya qilish va prezentatsiya rejasini yaratishda AI eng yaxshi yordamchidir."
+          },
+          {
+            heading: "Xavfsizlik qoidasi",
+            body: "AI ga hech qachon shaxsiy parollar, bank karta raqamlari yoki maxfiy hujjatlarni yubormang. Shuningdek, muhim faktlarni har doim tekshirib oling — ba'zan AI ishonch bilan xato ma'lumot ('hallucination') berishi mumkin."
+          }
+        ],
+        quiz: {
+          question: "AI bilan ishlaganda qaysi qoida eng muhim?",
+          options: [
+            "Parollarni AI ga yozib berish",
+            "Maxfiy ma'lumot bermaslik va muhim faktlarni tekshirish",
+            "Har qanday javobga ko'r-ko'rona ishonish"
+          ],
+          answer: 1
+        }
+      }
+    ];
+
+    // Safe localStorage helpers
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        // Ignore storage quota / privacy restrictions
+      }
+    }
+
+    // ============== APP STATE ==============
+    const state = {
+      users: loadJSON(STORAGE_USERS, []),
+      currentUserId: loadJSON(STORAGE_SESSION, null),
+      authMode: 'login', // 'login' | 'register'
+      view: 'home', // 'home' | 'lessons' | 'ai' | 'profile' | 'admin'
+      isAdmin: false,
+      adminSearch: '',
+      adminShowPhones: true,
+      showAuthPass: false,
+      showAdminPass: false,
+      chatMessages: [
+        {
+          role: 'ai',
+          text: "Assalomu alaykum! Men AI Ta'lim yordamchisiman. Sizga Sun'iy intellekt, Machine Learning, Neyron tarmoqlar yoki Prompt yozishni oddiy o'zbek tilida tushuntirib beraman. Nimadan boshlaymiz?",
+          time: formatTime(new Date())
+        }
+      ],
+      aiTyping: false
+    };
+
+    function getCurrentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || null;
+    }
+
+    function persistUsers() {
+      saveJSON(STORAGE_USERS, state.users);
+    }
+
+    function persistSession() {
+      saveJSON(STORAGE_SESSION, state.currentUserId);
+    }
+
+    function formatTime(d) {
+      return d.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatDate(iso) {
+      try {
+        const d = new Date(iso);
+        return d.toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' +
+               d.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+      } catch {
+        return iso;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function maskPhone(phone) {
+      if (!phone || phone.length < 6) return '••••••';
+      return phone.slice(0, 4) + ' ••• •• ' + phone.slice(-2);
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      el.className = `px-4 py-2.5 rounded-2xl text-xs font-semibold shadow-xl flex items-center gap-2 fade-in ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function openConfirm(title, text, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-text').textContent = text;
+      modal.classList.remove('hidden');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+      okBtn.onclick = () => { cleanup(); onConfirm(); };
+      cancelBtn.onclick = cleanup;
+    }
+
+    // ============== BUILT-IN UZBEK AI ENGINE ==============
+    function generateAIResponse(query) {
+      const q = query.toLowerCase();
+
+      if (/salom|assalom|qalay|qandaysiz/.test(q)) {
+        return "Va alaykum assalom! Yaxshiman, rahmat. Sun'iy intellektni o'rganishga tayyormisiz? Menga xohlagan mavzuda savol bering — masalan: \"Prompt qanday yoziladi?\", \"Neyron tarmoq nima?\" yoki \"AI bilan qanday pul topish mumkin?\".";
+      }
+      if (/prompt|savol ber|so'rov|sorov/.test(q)) {
+        return "Yaxshi prompt (so'rov) yozish uchun 4 qismdan foydalaning:\n\n1. Rol: \"Sen tajribali dasturchisan / o'qituvchisan\"\n2. Vazifa: \"Menga Python asoslarini tushuntir\"\n3. Kontekst: \"Men umuman dasturlashni bilmayman\"\n4. Format: \"5 ta sodda misol bilan jadvalda ber\"\n\nShunday yozsangiz, AI javobi ancha aniq va foydali chiqadi!";
+      }
+      if (/sun'iy intellekt|si nima|ai nima|artificial/.test(q)) {
+        return "Sun'iy intellekt (AI) — kompyuterlarning inson kabi o'rganish, tahlil qilish, matn/rasm yaratish va qaror qabul qilish qobiliyatidir. Oddiy dastur faqat buyruqni bajaradi, AI esa millionlab misollardan o'zi qonuniyat o'rganadi. Masalan: tarjimonlar, yuzni tanish, tavsiya tizimlari va AI chatbotlar.";
+      }
+      if (/machine learning|mashinali|o'qitish|oqitish/.test(q)) {
+        return "Machine Learning (ML) — bu AI ning asosiy bo'limi. Biz kompyuterga qoidalarni qo'lda yozish o'rniga ko'plab misollar (ma'lumotlar) beramiz. Masalan, 10 000 ta uy narxini ko'rsatsak, model yangi uyning narxini o'zi taxmin qila oladi. ML ning 3 turi bor: Supervised (nazoratli), Unsupervised (nazoratsiz) va Reinforcement (mukofotlash orqali).";
+      }
+      if (/neyron|neural|deep learning|chuqur/.test(q)) {
+        return "Neyron tarmoq — inson miyasidagi neyronlar ishini matematik tarzda taqlid qiluvchi tizim. U 3 qismdan iborat: kirish qatlami (rasm yoki matn), yashirin qatlamlar (chuqur tahlil) va chiqish qatlami (yakuniy javob). Yashirin qatlamlar juda ko'p bo'lsa, uni Deep Learning (Chuqur o'qitish) deyiladi.";
+      }
+      if (/python|dastur|kod|o'rganish|organish|boshlash/.test(q)) {
+        return "AI sohasini boshlash uchun eng zo'r yo'l xaritasi:\n\n1. Prompt Engineering — AI vositalaridan to'g'ri foydalanish.\n2. Python tili asoslari (o'zgaruvchi, sikl, funksiya).\n3. Ma'lumotlar bilan ishlash (Pandas, NumPy).\n4. Machine Learning kutubxonalari (Scikit-learn).\n5. Amaliy loyihalar (masalan, Telegram bot yoki kichik AI ilova).";
+      }
+      if (/pul|ish|daromad|biznes|kasb/.test(q)) {
+        return "AI yordamida daromad topishning mashhur yo'llari:\n• Bizneslar uchun AI chatbot va Telegram botlar yaratish.\n• Matn, post, ssenariy va reklama kreativlarini tez tayyorlash.\n• Grafik dizayn va rasm generatsiyasi.\n• Ma'lumotlarni tahlil qilish va hisobotlarni avtomatlashtirish.\n\nEng muhimi — AI vositalarini o'z sohangiz bilan birlashtiring!";
+      }
+      if (/xavfsiz|xato|yolg'on|halusin|zarar/.test(q)) {
+        return "AI bilan xavfsiz ishlash qoidalari:\n• Shaxsiy parol, karta raqami va maxfiy hujjatlarni kiritmang.\n• Muhim raqamlar, tibbiy yoki huquqiy ma'lumotlarni har doim manbadan tekshiring.\n• AI ni tayyor javob beruvchi emas, balki fikrlashni tezlashtiruvchi yordamchi sifatida ishlating.";
+      }
+      if (/misol|loyiha|amaliyot|g'oya/.test(q)) {
+        return "Boshlang'ich uchun 3 ta zo'r AI loyiha g'oyasi:\n1. O'zbek tilidagi so'zlarni izohlovchi yoki tarjima qiluvchi yordamchi.\n2. Talabalar uchun konspekt va test tuzuvchi ilova.\n3. Kichik do'kon mijozlari savollariga javob beruvchi avtomatik konsultant.";
+      }
+      if (/admin|parol/.test(q)) {
+        return "Admin panelga yuqori o'ng burchakdagi qalqon (🛡️) tugmasi orqali kirishingiz mumkin. Ro'yxatdan o'tgan barcha foydalanuvchilar ism, familiya va telefon raqamlari bilan o'sha yerda ko'rinadi.";
+      }
+      return `Ajoyib savol: "${query}"!\n\nSun'iy intellekt nuqtai nazaridan bu mavzuni quyidagicha o'rganish foydali:\n1. Asosiy tushunchani sodda misollar bilan ajrating.\n2. Prompt yozishda rol + vazifa + format qoidasidan foydalaning.\n3. "Darslar" bo'limidagi tegishli modulni o'qib, testni yeching.\n\nAgar xohlasangiz, "Prompt qanday yoziladi?", "Machine Learning nima?" yoki "AI ni qanday boshlash kerak?" deb so'rang!`;
+    }
+
+    // ============== RENDERING ==============
+    function updateHeaderAndNav() {
+      const user = getCurrentUser();
+      const logoutBtn = document.getElementById('header-logout-btn');
+      const bottomNav = document.getElementById('bottom-nav');
+      const subtitle = document.getElementById('header-subtitle');
+
+      if (state.isAdmin) {
+        subtitle.textContent = "Admin boshqaruv paneli";
+        logoutBtn.classList.remove('hidden');
+        bottomNav.classList.add('hidden');
+      } else if (user) {
+        subtitle.textContent = `Xush kelibsiz, ${user.firstName}`;
+        logoutBtn.classList.remove('hidden');
+        bottomNav.classList.remove('hidden');
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.nav === state.view;
+          btn.classList.toggle('text-indigo-600', active);
+          btn.classList.toggle('bg-indigo-50', active);
+          btn.classList.toggle('text-slate-500', !active);
+        });
+      } else {
+        subtitle.textContent = "Sun'iy intellekt akademiyasi";
+        logoutBtn.classList.add('hidden');
+        bottomNav.classList.add('hidden');
+      }
+    }
+
+    function render() {
+      updateHeaderAndNav();
+      const main = document.getElementById('app-main');
+      const user = getCurrentUser();
+
+      if (state.isAdmin) {
+        renderAdminView(main);
+      } else if (!user) {
+        renderAuthView(main);
+      } else if (state.view === 'home') {
+        renderHomeView(main, user);
+      } else if (state.view === 'lessons') {
+        renderLessonsView(main, user);
+      } else if (state.view === 'ai') {
+        renderAIView(main);
+      } else if (state.view === 'profile') {
+        renderProfileView(main, user);
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ---------- AUTH VIEW (Login / Register) ----------
+    function renderAuthView(main) {
+      const isReg = state.authMode === 'register';
+      main.innerHTML = `
+        <div class="p-5 fade-in">
+          <div class="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 p-6 text-white shadow-xl shadow-indigo-200 mb-5 relative overflow-hidden">
+            <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10"></div>
+            <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-white/10"></div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/20 text-[11px] font-semibold mb-3">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Hamma uchun AI ta'lim
+            </span>
+            <h2 class="text-xl font-extrabold leading-snug mb-1.5">Sun'iy intellektni noldan o'rganing</h2>
+            <p class="text-xs text-indigo-100 leading-relaxed">Interaktiv darslar, testlar va o'zbek tilidagi shaxsiy AI yordamchi bitta ilovada.</p>
+          </div>
+
+          <!-- Switch Tabs -->
+          <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-2xl mb-5">
+            <button id="tab-login" type="button" class="py-2.5 rounded-xl text-xs font-bold transition ${!isReg ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+              Tizimga kirish
+            </button>
+            <button id="tab-register" type="button" class="py-2.5 rounded-xl text-xs font-bold transition ${isReg ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+              Ro'yxatdan o'tish
+            </button>
+          </div>
+
+          <form id="auth-form" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+            ${isReg ? `
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="auth-first" class="block text-xs font-semibold text-slate-700 mb-1">Ism</label>
+                  <input id="auth-first" type="text" placeholder="Masalan: Aziz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" required />
+                </div>
+                <div>
+                  <label for="auth-last" class="block text-xs font-semibold text-slate-700 mb-1">Familiya</label>
+                  <input id="auth-last" type="text" placeholder="Karimov" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" required />
+                </div>
+              </div>
+            ` : ''}
+
+            <div>
+              <label for="auth-phone" class="block text-xs font-semibold text-slate-700 mb-1">Telefon raqam</label>
+              <div class="relative">
+                <i data-lucide="phone" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="auth-phone" type="tel" placeholder="+998 90 123 45 67" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" required />
+              </div>
+            </div>
+
+            <div>
+              <label for="auth-pass" class="block text-xs font-semibold text-slate-700 mb-1">Parol</label>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="auth-pass" type="${state.showAuthPass ? 'text' : 'password'}" placeholder="Kamida 4 belgi" class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" required />
+                <button id="toggle-auth-pass" type="button" aria-label="Parolni ko'rsatish" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-indigo-600 transition">
+                  <i data-lucide="${state.showAuthPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-lg shadow-indigo-200 transition active:scale-[0.98]">
+              ${isReg ? "Ro'yxatdan o'tish" : "Tizimga kirish"}
+            </button>
+          </form>
+
+          <p class="text-[11px] text-center text-slate-500 mt-4 px-2">
+            Ro'yxatdan o'tgan foydalanuvchilar ism, familiya va telefon raqami darhol <button id="open-admin-link" type="button" class="text-indigo-600 font-semibold hover:underline">Admin paneliga</button> tushadi.
+          </p>
+        </div>
+      `;
+
+      document.getElementById('tab-login').onclick = () => { state.authMode = 'login'; render(); };
+      document.getElementById('tab-register').onclick = () => { state.authMode = 'register'; render(); };
+      document.getElementById('open-admin-link').onclick = openAdminModal;
+      document.getElementById('toggle-auth-pass').onclick = () => {
+        state.showAuthPass = !state.showAuthPass;
+        const inp = document.getElementById('auth-pass');
+        const btn = document.getElementById('toggle-auth-pass');
+        inp.type = state.showAuthPass ? 'text' : 'password';
+        btn.innerHTML = `<i data-lucide="${state.showAuthPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+      };
+
+      document.getElementById('auth-form').onsubmit = (e) => {
+        e.preventDefault();
+        const rawPhone = document.getElementById('auth-phone').value.trim();
+        const normPhone = rawPhone.replace(/\D/g, '');
+        const pass = document.getElementById('auth-pass').value;
+
+        if (normPhone.length < 7) {
+          showToast("Telefon raqamni to'g'ri kiriting", 'error');
+          return;
+        }
+        if (pass.length < 4) {
+          showToast("Parol kamida 4 belgidan iborat bo'lsin", 'error');
+          return;
+        }
+
+        if (isReg) {
+          const firstName = document.getElementById('auth-first').value.trim();
+          const lastName = document.getElementById('auth-last').value.trim();
+          if (!firstName || !lastName) {
+            showToast("Ism va familiyangizni kiriting", 'error');
+            return;
+          }
+          if (state.users.some(u => u.phoneNorm === normPhone)) {
+            showToast("Bu telefon raqam allaqachon ro'yxatdan o'tgan", 'error');
+            return;
+          }
+          const newUser = {
+            id: 'u_' + Date.now(),
+            firstName,
+            lastName,
+            phone: rawPhone,
+            phoneNorm: normPhone,
+            password: pass,
+            createdAt: new Date().toISOString(),
+            completedLessons: []
+          };
+          state.users.unshift(newUser);
+          persistUsers();
+          state.currentUserId = newUser.id;
+          persistSession();
+          state.view = 'home';
+          showToast("Muvaffaqiyatli ro'yxatdan o'tdingiz! Ma'lumot adminga yuborildi.", 'success');
+          render();
+        } else {
+          const user = state.users.find(u => u.phoneNorm === normPhone && u.password === pass);
+          if (!user) {
+            showToast("Telefon raqam yoki parol noto'g'ri", 'error');
+            return;
+          }
+          state.currentUserId = user.id;
+          persistSession();
+          state.view = 'home';
+          showToast(`Xush kelibsiz, ${user.firstName}!`, 'success');
+          render();
+        }
+      };
+    }
+
+    // ---------- HOME VIEW ----------
+    function renderHomeView(main, user) {
+      const done = user.completedLessons.length;
+      const total = DEFAULT_LESSONS.length;
+      const pct = Math.round((done / total) * 100);
+      const nextLesson = DEFAULT_LESSONS.find(l => !user.completedLessons.includes(l.id)) || DEFAULT_LESSONS[0];
+
+      main.innerHTML = `
+        <div class="p-4 space-y-4 fade-in">
+          <!-- Welcome Card -->
+          <div class="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 p-5 text-white shadow-lg shadow-indigo-200">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <p class="text-[11px] text-indigo-100 font-medium">Bugungi o'rganish</p>
+                <h2 class="text-lg font-extrabold">Salom, ${escapeHtml(user.firstName)}! 👋</h2>
+              </div>
+              <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center font-extrabold text-sm">
+                ${pct}%
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden mb-2">
+              <div class="h-full bg-white rounded-full transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+            <p class="text-[11px] text-indigo-100">${total} ta darsdan ${done} tasi yakunlandi</p>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="grid grid-cols-2 gap-3">
+            <button id="qa-ai" type="button" class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm text-left hover:border-indigo-300 transition active:scale-[0.98]">
+              <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-2.5">
+                <i data-lucide="bot" class="w-5 h-5"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-900">AI Yordamchi</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Savol bering va o'rganing</p>
+            </button>
+            <button id="qa-lessons" type="button" class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm text-left hover:border-violet-300 transition active:scale-[0.98]">
+              <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-2.5">
+                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-900">AI Darslari</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${total} ta amaliy modul</p>
+            </button>
+          </div>
+
+          <!-- Continue Learning -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Davom eting</h3>
+              <button id="see-all-lessons" type="button" class="text-xs font-semibold text-indigo-600">Barchasi</button>
+            </div>
+            <div id="next-lesson-card" class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center gap-3.5 cursor-pointer hover:border-indigo-300 transition">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${nextLesson.color} text-white flex items-center justify-center shrink-0">
+                <i data-lucide="${nextLesson.icon}" class="w-6 h-6"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <span class="text-[10px] font-bold text-indigo-600 uppercase">${escapeHtml(nextLesson.level)} • ${escapeHtml(nextLesson.duration)}</span>
+                <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(nextLesson.title)}</h4>
+                <p class="text-xs text-slate-500 truncate">${escapeHtml(nextLesson.summary)}</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-5 h-5 text-slate-400 shrink-0"></i>
+            </div>
+          </div>
+
+          <!-- Daily AI Tip -->
+          <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-4">
+            <div class="flex items-start gap-2.5">
+              <i data-lucide="lightbulb" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+              <div>
+                <p class="text-xs font-bold text-amber-900 mb-0.5">Kun maslahati (Prompt Formula)</p>
+                <p class="text-xs text-amber-800 leading-relaxed">AI dan yaxshiroq javob olish uchun har doim <strong>Rol + Vazifa + Format</strong> qo'shing. Masalan: <em>"Ingliz tili o'qituvchisi sifatida 10 ta so'zni jadvalda tushuntir."</em></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('qa-ai').onclick = () => { state.view = 'ai'; render(); };
+      document.getElementById('qa-lessons').onclick = () => { state.view = 'lessons'; render(); };
+      document.getElementById('see-all-lessons').onclick = () => { state.view = 'lessons'; render(); };
+      document.getElementById('next-lesson-card').onclick = () => openLessonModal(nextLesson.id);
+    }
+
+    // ---------- LESSONS VIEW ----------
+    function renderLessonsView(main, user) {
+      main.innerHTML = `
+        <div class="p-4 space-y-3 fade-in">
+          <div class="mb-1">
+            <h2 class="text-lg font-extrabold text-slate-900">Sun'iy intellekt darslari</h2>
+            <p class="text-xs text-slate-500">Har bir darsni o'qing va qisqa testni yeching.</p>
+          </div>
+          ${DEFAULT_LESSONS.map((lesson, idx) => {
+            const done = user.completedLessons.includes(lesson.id);
+            return `
+              <button data-lesson-id="${lesson.id}" type="button" class="lesson-item w-full bg-white rounded-2xl p-4 border ${done ? 'border-emerald-200' : 'border-slate-200/80'} shadow-sm flex items-center gap-3.5 text-left hover:border-indigo-300 transition active:scale-[0.99]">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${lesson.color} text-white flex items-center justify-center shrink-0 relative">
+                  <i data-lucide="${lesson.icon}" class="w-6 h-6"></i>
+                  ${done ? `<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center"><i data-lucide="check" class="w-3 h-3 text-white"></i></span>` : ''}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${idx + 1}-dars</span>
+                    <span class="text-[10px] font-semibold text-indigo-600">${escapeHtml(lesson.level)}</span>
+                    <span class="text-[10px] text-slate-400">• ${escapeHtml(lesson.duration)}</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(lesson.title)}</h3>
+                  <p class="text-xs text-slate-500 line-clamp-1 mt-0.5">${escapeHtml(lesson.summary)}</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      main.querySelectorAll('.lesson-item').forEach(btn => {
+        btn.onclick = () => openLessonModal(btn.dataset.lessonId);
+      });
+    }
+
+    function openLessonModal(lessonId) {
+      const lesson = DEFAULT_LESSONS.find(l => l.id === lessonId);
+      const user = getCurrentUser();
+      if (!lesson || !user) return;
+      const done = user.completedLessons.includes(lesson.id);
+
+      const modal = document.getElementById('lesson-modal');
+      const card = document.getElementById('lesson-modal-card');
+      card.innerHTML = `
+        <div class="bg-gradient-to-r ${lesson.color} p-5 text-white shrink-0 relative">
+          <button id="close-lesson-modal" type="button" class="absolute right-4 top-4 p-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+          <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">${escapeHtml(lesson.level)} • ${escapeHtml(lesson.duration)}</span>
+          <h3 class="text-lg font-extrabold mt-2 pr-8 leading-snug">${escapeHtml(lesson.title)}</h3>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-4 flex-1">
+          ${lesson.sections.map(s => `
+            <div>
+              <h4 class="text-sm font-bold text-slate-900 mb-1">${escapeHtml(s.heading)}</h4>
+              <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(s.body)}</p>
+            </div>
+          `).join('')}
+
+          <div class="bg-indigo-50/80 border border-indigo-100 rounded-2xl p-4 mt-2">
+            <p class="text-[11px] font-bold text-indigo-700 uppercase tracking-wide mb-1.5">Bilimni tekshirish (Test)</p>
+            <p class="text-xs font-semibold text-slate-900 mb-3">${escapeHtml(lesson.quiz.question)}</p>
+            <div class="space-y-2" id="quiz-options">
+              ${lesson.quiz.options.map((opt, idx) => `
+                <button data-opt="${idx}" type="button" class="quiz-opt w-full text-left text-xs font-medium px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 transition">
+                  ${escapeHtml(opt)}
+                </button>
+              `).join('')}
+            </div>
+            <p id="quiz-feedback" class="hidden text-xs font-semibold mt-2.5"></p>
+          </div>
+        </div>
+        <div class="p-4 border-t border-slate-100 bg-slate-50 shrink-0 flex gap-2">
+          <button id="ask-ai-about-lesson" type="button" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-indigo-600 font-semibold text-xs hover:bg-indigo-50 transition flex items-center gap-1.5">
+            <i data-lucide="bot" class="w-4 h-4"></i> AI dan so'rash
+          </button>
+          <button id="mark-lesson-done" type="button" class="flex-1 py-2.5 rounded-xl ${done ? 'bg-emerald-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white font-semibold text-xs transition flex items-center justify-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> ${done ? 'Yakunlangan' : 'Yakunladim'}
+          </button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+
+      document.getElementById('close-lesson-modal').onclick = () => modal.classList.add('hidden');
+      modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
+
+      document.getElementById('quiz-options').querySelectorAll('.quiz-opt').forEach(btn => {
+        btn.onclick = () => {
+          const picked = Number(btn.dataset.opt);
+          const fb = document.getElementById('quiz-feedback');
+          const allBtns = document.querySelectorAll('#quiz-options .quiz-opt');
+          allBtns.forEach(b => b.classList.remove('border-emerald-500', 'bg-emerald-50', 'text-emerald-800', 'border-rose-500', 'bg-rose-50', 'text-rose-800'));
+          if (picked === lesson.quiz.answer) {
+            btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-800');
+            fb.className = 'text-xs font-semibold mt-2.5 text-emerald-700';
+            fb.textContent = "To'g'ri javob! Barakalla!";
+            if (!user.completedLessons.includes(lesson.id)) {
+              user.completedLessons.push(lesson.id);
+              persistUsers();
+              const markBtn = document.getElementById('mark-lesson-done');
+              markBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+              markBtn.classList.add('bg-emerald-600');
+              markBtn.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i> Yakunlangan`;
+              if (window.lucide) lucide.createIcons();
+              render();
+            }
+          } else {
+            btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-800');
+            fb.className = 'text-xs font-semibold mt-2.5 text-rose-700';
+            fb.textContent = "Unchalik emas, yana bir bor urinib ko'ring!";
+          }
+          fb.classList.remove('hidden');
+        };
+      });
+
+      document.getElementById('mark-lesson-done').onclick = () => {
+        if (!user.completedLessons.includes(lesson.id)) {
+          user.completedLessons.push(lesson.id);
+          persistUsers();
+          showToast("Dars yakunlangan deb belgilandi!", 'success');
+        }
+        modal.classList.add('hidden');
+        render();
+      };
+
+      document.getElementById('ask-ai-about-lesson').onclick = () => {
+        modal.classList.add('hidden');
+        state.view = 'ai';
+        render();
+        sendChatMessage(`"${lesson.title}" mavzusini yanada sodda tushuntirib ber`);
+      };
+    }
+
+    // ---------- AI CHAT VIEW ----------
+    function renderAIView(main) {
+      const quickPrompts = [
+        "Sun'iy intellekt nima?",
+        "Prompt qanday yoziladi?",
+        "Machine Learning nima?",
+        "AI ni qanday boshlash kerak?",
+        "AI bilan daromad topish"
+      ];
+
+      main.innerHTML = `
+        <div class="flex flex-col h-full fade-in">
+          <div class="px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex items-center gap-2 overflow-x-auto shrink-0" style="scrollbar-width:none;">
+            ${quickPrompts.map(p => `
+              <button data-prompt="${escapeHtml(p)}" type="button" class="quick-prompt shrink-0 px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-600 hover:text-white transition">
+                ${escapeHtml(p)}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3">
+            ${state.chatMessages.map(m => `
+              <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-sm ${
+                  m.role === 'user'
+                    ? 'bg-indigo-600 text-white rounded-br-md'
+                    : 'bg-white text-slate-800 border border-slate-200/80 rounded-bl-md'
+                }">
+                  <p class="whitespace-pre-line">${escapeHtml(m.text)}</p>
+                  <span class="block text-[9px] mt-1 ${m.role === 'user' ? 'text-indigo-200 text-right' : 'text-slate-400'}">${escapeHtml(m.time)}</span>
+                </div>
+              </div>
+            `).join('')}
+            ${state.aiTyping ? `
+              <div class="flex justify-start">
+                <div class="bg-white border border-slate-200 rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-1.5 shadow-sm">
+                  <span class="typing-dot"></span>
+                  <span class="typing-dot"></span>
+                  <span class="typing-dot"></span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <form id="chat-form" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+            <input id="chat-input" type="text" placeholder="AI ga savolingizni yozing..." class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" autocomplete="off" />
+            <button type="submit" aria-label="Yuborish" class="w-10 h-10 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 transition active:scale-95">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+      `;
+
+      const chatBox = document.getElementById('chat-messages');
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      main.querySelectorAll('.quick-prompt').forEach(btn => {
+        btn.onclick = () => sendChatMessage(btn.dataset.prompt);
+      });
+
+      document.getElementById('chat-form').onsubmit = (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chat-input');
+        const txt = inp.value.trim();
+        if (!txt) return;
+        inp.value = '';
+        sendChatMessage(txt);
+      };
+    }
+
+    function sendChatMessage(text) {
+      state.chatMessages.push({ role: 'user', text, time: formatTime(new Date()) });
+      state.aiTyping = true;
+      render();
+
+      setTimeout(() => {
+        const reply = generateAIResponse(text);
+        state.aiTyping = false;
+        state.chatMessages.push({ role: 'ai', text: reply, time: formatTime(new Date()) });
+        if (state.view === 'ai') render();
+      }, 450);
+    }
+
+    // ---------- PROFILE VIEW ----------
+    function renderProfileView(main, user) {
+      const done = user.completedLessons.length;
+      const total = DEFAULT_LESSONS.length;
+      const pct = Math.round((done / total) * 100);
+      const initials = ((user.firstName[0] || '') + (user.lastName[0] || '')).toUpperCase();
+
+      main.innerHTML = `
+        <div class="p-4 space-y-4 fade-in">
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm text-center">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-extrabold text-xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-indigo-200">
+              ${escapeHtml(initials)}
+            </div>
+            <h2 class="text-base font-extrabold text-slate-900">${escapeHtml(user.firstName)} ${escapeHtml(user.lastName)}</h2>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(user.phone)}</p>
+            <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-100">
+              <div>
+                <p class="text-lg font-extrabold text-indigo-600">${done}/${total}</p>
+                <p class="text-[11px] text-slate-500">Yakunlangan dars</p>
+              </div>
+              <div>
+                <p class="text-lg font-extrabold text-emerald-600">${pct}%</p>
+                <p class="text-[11px] text-slate-500">O'zlashtirish</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm divide-y divide-slate-100 overflow-hidden">
+            <button id="profile-admin-btn" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="shield-check" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-slate-900">Admin panel</p>
+                  <p class="text-[11px] text-slate-500">Ro'yxatdan o'tganlarni ko'rish</p>
+                </div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+            </button>
+
+            <button id="profile-logout-btn" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-rose-50 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="log-out" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-rose-700">Hisobdan chiqish</p>
+                  <p class="text-[11px] text-slate-500">Boshqa raqam bilan kirish</p>
+                </div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('profile-admin-btn').onclick = openAdminModal;
+      document.getElementById('profile-logout-btn').onclick = logout;
+    }
+
+    // ---------- ADMIN VIEW ----------
+    function renderAdminView(main) {
+      const q = state.adminSearch.toLowerCase();
+      const filtered = state.users.filter(u =>
+        `${u.firstName} ${u.lastName} ${u.phone}`.toLowerCase().includes(q)
+      );
+      const totalDone = state.users.reduce((acc, u) => acc + (u.completedLessons?.length || 0), 0);
+
+      main.innerHTML = `
+        <div class="p-4 space-y-4 fade-in">
+          <div class="bg-slate-900 text-white rounded-3xl p-5 shadow-lg">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <p class="text-[11px] text-indigo-300 font-semibold">Admin boshqaruvi</p>
+                <h2 class="text-lg font-extrabold">Ro'yxatdan o'tganlar</h2>
+              </div>
+              <button id="admin-toggle-phones" type="button" title="Raqamlarni ko'rish/yashirish" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="${state.adminShowPhones ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+                ${state.adminShowPhones ? "Ko'rish" : "Yashirish"}
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-white/10 rounded-2xl p-3">
+                <p class="text-xl font-extrabold">${state.users.length}</p>
+                <p class="text-[11px] text-slate-300">Jami foydalanuvchi</p>
+              </div>
+              <div class="bg-white/10 rounded-2xl p-3">
+                <p class="text-xl font-extrabold">${totalDone}</p>
+                <p class="text-[11px] text-slate-300">Tugatilgan darslar</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Search & Export -->
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="admin-search-input" type="text" value="${escapeHtml(state.adminSearch)}" placeholder="Ism yoki raqam bo'yicha qidirish..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button id="admin-export-btn" type="button" title="CSV yuklash" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
+              <i data-lucide="download" class="w-4 h-4"></i> CSV
+            </button>
+          </div>
+
+          <!-- Users List -->
+          <div class="space-y-2.5">
+            ${filtered.length === 0 ? `
+              <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80">
+                <i data-lucide="users" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                <p class="text-xs font-semibold text-slate-600">Hozircha foydalanuvchi yo'q</p>
+                <p class="text-[11px] text-slate-400 mt-1">Ro'yxatdan o'tish orqali birinchi foydalanuvchini qo'shing.</p>
+              </div>
+            ` : filtered.map(u => `
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(u.firstName)} ${escapeHtml(u.lastName)}</p>
+                  <p class="text-xs text-indigo-600 font-semibold mt-0.5 flex items-center gap-1">
+                    <i data-lucide="phone" class="w-3 h-3"></i>
+                    ${escapeHtml(state.adminShowPhones ? u.phone : maskPhone(u.phone))}
+                  </p>
+                  <p class="text-[10px] text-slate-400 mt-1">
+                    ${escapeHtml(formatDate(u.createdAt))} • ${(u.completedLessons?.length || 0)}/${DEFAULT_LESSONS.length} dars
+                  </p>
+                </div>
+                <button data-del-id="${u.id}" type="button" class="del-user-btn p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition shrink-0" title="O'chirish">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+
+          <button id="admin-exit-btn" type="button" class="w-full py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">
+            Admin rejimidan chiqish
+          </button>
+        </div>
+      `;
+
+      document.getElementById('admin-toggle-phones').onclick = () => {
+        state.adminShowPhones = !state.adminShowPhones;
+        render();
+      };
+
+      const searchInp = document.getElementById('admin-search-input');
+      searchInp.oninput = (e) => {
+        state.adminSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const nextInp = document.getElementById('admin-search-input');
+        if (nextInp) {
+          nextInp.focus();
+          nextInp.setSelectionRange(pos, pos);
+        }
+      };
+
+      document.getElementById('admin-export-btn').onclick = () => {
+        if (state.users.length === 0) {
+          showToast("Eksport qilish uchun ma'lumot yo'q", 'info');
+          return;
+        }
+        const header = 'Ism,Familiya,Telefon,Sana,Tugatilgan_darslar\n';
+        const rows = state.users.map(u =>
+          `"${u.firstName}","${u.lastName}","${u.phone}","${formatDate(u.createdAt)}",${u.completedLessons?.length || 0}`
+        ).join('\n');
+        const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ai_talim_foydalanuvchilar.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("CSV fayl yuklab olindi", 'success');
+      };
+
+      main.querySelectorAll('.del-user-btn').forEach(btn => {
+        btn.onclick = () => {
+          const uid = btn.dataset.delId;
+          const target = state.users.find(u => u.id === uid);
+          if (!target) return;
+          openConfirm(
+            "Foydalanuvchini o'chirish",
+            `${target.firstName} ${target.lastName} ro'yxatdan o'chirilsinmi?`,
+            () => {
+              state.users = state.users.filter(u => u.id !== uid);
+              if (state.currentUserId === uid) {
+                state.currentUserId = null;
+                persistSession();
+              }
+              persistUsers();
+              showToast("Foydalanuvchi o'chirildi", 'success');
+              render();
+            }
+          );
+        };
+      });
+
+      document.getElementById('admin-exit-btn').onclick = () => {
+        state.isAdmin = false;
+        render();
+      };
+    }
+
+    // ============== ADMIN MODAL & GLOBAL HANDLERS ==============
+    function openAdminModal() {
+      if (state.isAdmin) return;
+      const modal = document.getElementById('admin-modal');
+      const inp = document.getElementById('admin-pass-input');
+      const err = document.getElementById('admin-login-error');
+      inp.value = '';
+      inp.type = state.showAdminPass ? 'text' : 'password';
+      err.classList.add('hidden');
+      modal.classList.remove('hidden');
+      setTimeout(() => inp.focus(), 50);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function logout() {
+      if (state.isAdmin) {
+        state.isAdmin = false;
+      } else {
+        state.currentUserId = null;
+        persistSession();
+      }
+      showToast("Tizimdan chiqildi", 'info');
+      render();
+    }
+
+    document.getElementById('header-admin-btn').onclick = () => {
+      if (state.isAdmin) {
+        state.isAdmin = false;
+        render();
+      } else {
+        openAdminModal();
+      }
+    };
+    document.getElementById('header-logout-btn').onclick = logout;
+    document.getElementById('close-admin-modal').onclick = () => {
+      document.getElementById('admin-modal').classList.add('hidden');
+    };
+    document.getElementById('admin-modal').onclick = (e) => {
+      if (e.target.id === 'admin-modal') e.target.classList.add('hidden');
+    };
+    document.getElementById('toggle-admin-pass-vis').onclick = () => {
+      state.showAdminPass = !state.showAdminPass;
+      const inp = document.getElementById('admin-pass-input');
+      const btn = document.getElementById('toggle-admin-pass-vis');
+      inp.type = state.showAdminPass ? 'text' : 'password';
+      btn.innerHTML = `<i data-lucide="${state.showAdminPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+      if (window.lucide) lucide.createIcons();
+    };
+    document.getElementById('admin-login-form').onsubmit = (e) => {
+      e.preventDefault();
+      const val = document.getElementById('admin-pass-input').value;
+      const err = document.getElementById('admin-login-error');
+      if (val === ADMIN_PASSWORD) {
+        state.isAdmin = true;
+        document.getElementById('admin-modal').classList.add('hidden');
+        err.classList.add('hidden');
+        showToast("Admin panelga muvaffaqiyatli kirdingiz!", 'success');
+        render();
+      } else {
+        err.classList.remove('hidden');
+      }
+    };
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.view = btn.dataset.nav;
+        render();
+      };
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
